@@ -1,0 +1,13 @@
+# Optional sample collection. Choose exact public document URLs from publishers
+# you are authorized to synchronize, or add them in the desktop dashboard.
+dashboard_address: "127.0.0.1:39393"
+# Applied globally; minimum 10 seconds between acquisitions.
+pace_seconds: 10
+collections:
+  - id: aosp
+    name: AOSP public documentation
+    interval: 24h
+    documents:
+      - https://source.android.com/docs/core/architecture
+      - https://source.android.com/docs/compatibility/overview
+      - https://source.android.com/docs/security/overview

@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DocSync architecture fixture</title><link rel="canonical" href="https://source.android.com/docs/core/architecture"></head>
+<body><header>Navigation outside the article must not be exported</header><main><article class="devsite-article"><h1>DocSync architecture fixture <devsite-actions data-nosnippet><button>Stay organized with collections</button><span>Save and categorize content based on your preferences.</span></devsite-actions></h1><div class="devsite-article-body">
+<p>This deterministic public-document fixture verifies documentation preservation. It describes architecture layers, code compilation, interfaces, and the order in which components communicate. The documentation contains enough substantive text to distinguish a complete technical article from an empty page or error response.</p>
+<h2 id="layers">Architecture layers</h2><p>The framework invokes an interface backed by the native service. The service provides a stable boundary and records meaningful outcomes. External applications can read the resulting documentation after the synchronization engine has stopped.</p>
+<h3 id="contracts">Interface contracts</h3><ul><li>First interface<ul><li>Nested interface requirement</li></ul></li><li>Second interface</li></ul><ol><li>Initialize the platform</li><li>Read the documentation</li></ol>
+<aside class="note"><strong>Note:</strong> Keep this important technical annotation in the exported document.</aside><aside class="warning"><strong>Warning:</strong> Never replace an existing document with an access denied response.</aside>
+<h2>Compatibility table</h2><table><thead><tr><th>Interface</th><th>Version</th></tr></thead><tbody><tr><td>Native messaging</td><td>1</td></tr><tr><td>Document model</td><td>1</td></tr></tbody></table>
+<h2>Code sample</h2><pre class="prettyprint"><code class="language-cpp"><span class="kwd">int</span> main() {
+  // Preserve whitespace and syntax-highlighted text.
+  return 42;
+}</code></pre>
+<p>Read <a href="/docs/security#overview">security guidance</a> and the <a href="https://example.org/reference">external reference</a>. Link discovery must not enqueue other documents.</p>
+<figure><img src="/static/docs/core/architecture/images/architecture.svg" alt="Android architecture diagram" width="600" height="400"><figcaption>Architecture diagram remains a remote reference.</figcaption></figure>
+<p id="dynamic">Rendered content has not yet finished loading.</p><script>setTimeout(()=>{document.querySelector('#dynamic').textContent='Dynamic rendering completed: this sentence must be present in the extracted Markdown.'},350)</script>
+</div></article></main><footer>Footer menu must not be exported</footer></body></html>

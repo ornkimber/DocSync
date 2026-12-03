@@ -1,0 +1,41 @@
+{{define "sources"}}<section id="sources" class="dashboard-section" aria-label="Documentation sources">
+
+{{if ne .SectionFilter "stopped"}}<details class="entry-panel" {{if not .ActiveSections}}open{{end}}><summary>Add a source</summary>
+  <h3>Add a documentation section</h3>
+  <p>Enter a documentation home page. DocSync previews the pages from its navigation before you approve syncing.</p>
+  <div id="preview-readiness" data-live>{{if .BridgeNeedsUpdate}}<p class="warning">Chrome is connected through an older DocSync bridge. Open <a href="/setup">Set up Chrome</a> and click <strong>Connect extension</strong>. Then open DocSync in Chrome and click <strong>Reconnect</strong>.</p>{{else if not .State.Browsers}}<p class="notice">To enable previews, open DocSync from Chrome’s Extensions menu in the profile you use for this site. Click <strong>Enable rendered section capture</strong>. If it’s already enabled, click <strong>Reconnect</strong>.</p>{{end}}</div>
+<form class="add-document entry-form" method="post" action="/action">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <input type="hidden" name="action" value="preview-section">
+  <label for="section-root">Documentation home URL</label><input id="section-root" name="url" type="url" required maxlength="2048" placeholder="https://docs.example.org/manual/">
+  <label for="section-label">Collection name</label><input id="section-label" name="label" required placeholder="Engineering docs">
+  <div id="browser-options" data-live>{{if gt (len .State.Browsers) 1}}<label for="section-browser">Chrome profile</label><select name="browser" id="section-browser" required><option value="">Match the Browser ID in DocSync</option>{{range .State.Browsers}}{{if .Connected}}<option value="{{.ID}}">Browser ID …{{browserSuffix .ID}}</option>{{end}}{{end}}</select>{{end}}</div>
+  <div id="preview-action" data-live><button class="primary" {{if not .State.Browsers}}disabled aria-describedby="preview-readiness"{{end}}>Preview section</button></div>
+</form>
+
+  <details class="single-page"><summary>Add one public page</summary>
+<form class="add-document entry-form" method="post" action="/action">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <input type="hidden" name="action" value="add-document">
+  <label for="document-url">Public document URL</label>
+  <input type="url" id="document-url" name="url" required maxlength="2048" placeholder="https://docs.example.org/guide">
+  <label for="document-collection">Collection</label>
+  <select id="document-collection" name="collection">{{range .PublicPageCollections}}<option value="{{.ID}}" {{if eq .ID "docs"}}selected{{end}}>{{.Name}}</option>{{else}}{{if .State.CanCreateDefault}}<option value="docs">Documentation (new)</option>{{else}}<option value="">No public-page collection</option>{{end}}{{end}}</select>
+  <button {{if not (or .PublicPageCollections .State.CanCreateDefault)}}disabled{{end}}>Add document</button>
+</form>
+
+  </details>
+</details>{{end}}
+{{if eq .SectionFilter "stopped"}}<p><a href="/?view=sources">Back to active sources</a></p>{{else}}<div id="section-list" data-live>{{template "section-status" .}}{{template "pagination" .Page}}</div>{{end}}
+<div id="stopped-section-list" data-live>{{template "stopped-sections" .}}</div>
+<div id="source-notices" data-live>{{range .State.Sources}}
+  {{if or .BlockedReason .Paused}}
+  <form class="warning source-alert" method="post" action="/action"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="origin" value="{{.ID}}">
+    <div><strong>{{if .Label}}{{.Label}}{{else}}{{.Origin}}{{end}}</strong><br>{{if .BlockedReason}}{{.BlockedReason}}{{else}}Paused{{end}}</div><button name="action" value="resume-source">Resume this source</button>
+  </form>
+  {{else if and $.State.BrowserPermissionsKnown (not .HasPermission)}}
+  <p class="notice">Open DocSync in Chrome and allow access to <strong>{{.Origin}}</strong>{{if .Label}} for {{.Label}}{{end}}.</p>
+  {{end}}
+{{end}}
+</div></section>
+{{end}}

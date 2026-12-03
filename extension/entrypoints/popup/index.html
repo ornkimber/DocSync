@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>DocSync status</title></head>
+<body><h1>DocSync</h1><p id="status" role="status">Checking connection…</p><p id="url"></p><button id="reconnect">Reconnect</button><p id="browser-id"></p><h2>Section sync</h2><button id="enable-sections" aria-pressed="false" aria-describedby="section-feedback">Enable rendered section capture</button>
+<p id="section-feedback" role="status"></p>
+<p class="hint">Uses this Chrome profile’s existing sign-in.</p>
+<h2>Site access</h2><p id="source-status"></p><div id="sources"></div>
+<h2>Navigation region</h2><label for="section-root">Section root URL</label><input id="section-root" type="url" placeholder="https://docs.example.org/manual/"><p class="hint">An unambiguous sidebar or table of contents is selected automatically. To choose another region, open the section root in Chrome and select it visually.</p><button id="choose-navigation">Choose navigation region</button><button id="forget-navigation">Forget navigation region</button><p id="section-status" role="status"></p><script type="module" src="./main.ts"></script></body></html>

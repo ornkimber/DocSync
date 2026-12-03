@@ -1,0 +1,85 @@
+{{define "library"}}
+<section id="library" aria-label="Document results">
+  <div id="library-counts" class="result-summary" data-live>
+    <a href="/?view=library{{if .Collection}}&amp;collection={{urlquery .Collection}}{{end}}&amp;status=saved" {{if eq .Status "saved"}}aria-current="true"{{end}}><strong>{{.LibraryCounts.Indexed}}</strong> Saved</a>
+    <a href="/?view=library{{if .Collection}}&amp;collection={{urlquery .Collection}}{{end}}&amp;status=pending" {{if eq .Status "pending"}}aria-current="true"{{end}}><strong>{{.LibraryCounts.Pending}}</strong> Waiting</a>
+    <a href="/?view=library{{if .Collection}}&amp;collection={{urlquery .Collection}}{{end}}&amp;status=running" {{if eq .Status "running"}}aria-current="true"{{end}}><strong>{{.LibraryCounts.Running}}</strong> Running</a>
+    <a href="/?view=library{{if .Collection}}&amp;collection={{urlquery .Collection}}{{end}}&amp;status=failed" {{if eq .Status "failed"}}aria-current="true"{{end}}><strong>{{.LibraryCounts.Failed}}</strong> Failed</a>
+    <a href="/?view=library{{if .Collection}}&amp;collection={{urlquery .Collection}}{{end}}&amp;status=outdated" {{if eq .Status "outdated"}}aria-current="true"{{end}}><strong>{{.LibraryCounts.Outdated}}</strong> Outdated</a>
+  </div>
+  <form class="filters" method="get" action="/">
+    <input type="hidden" name="view" value="library">
+    <label>Collection <select name="collection">{{template "collection-options" .}}</select></label>
+    <label>Status <select name="status">
+      <option value="">Any status</option>
+      <option value="saved" {{if eq .Status "saved"}}selected{{end}}>Saved</option>
+      <option value="pending" {{if eq .Status "pending"}}selected{{end}}>Waiting</option>
+      <option value="running" {{if eq .Status "running"}}selected{{end}}>Running</option>
+      <option value="failed" {{if eq .Status "failed"}}selected{{end}}>Failed</option>
+      <option value="outdated" {{if eq .Status "outdated"}}selected{{end}}>Outdated</option>
+    </select></label>
+    <button>Apply filters</button>{{if or .Collection .Status}}<a href="/?view=library">Clear filters</a>{{end}}
+  </form>
+  <div id="library-status" class="data-panel" data-live>{{template "pagination" .Page}}
+    <div class="scroll" tabindex="0" aria-label="Scrollable document results">
+    <table class="library-table"><thead><tr><th scope="col">Document</th><th scope="col">Status</th><th scope="col">Revision</th><th scope="col">Last attempt</th><th scope="col">Last saved</th><th scope="col">Details</th></tr></thead>
+    <tbody>{{range .Documents}}<tr>
+      <td><a href="{{.URL}}" target="_blank" rel="noreferrer">{{if .Title}}{{.Title}}{{else}}{{.URL}}{{end}}</a><small>{{index $.Collections .Collection}}{{if .Section}} · Section{{end}}</small>{{if .Revision}}<small>{{.Filename}}</small>{{end}}</td>
+      <td><span class="state state-{{.Status}}">{{template "state-label" .Status}}</span></td>
+      <td>{{if .Revision}}{{.Revision}}{{else}}—{{end}}</td>
+      <td class="timestamp">{{.LastAttempt}}</td><td class="timestamp">{{.LastSuccess}}{{if .Revision}}<small>Changed {{.LastChanged}}</small>{{end}}</td>
+      <td class="details">{{if .Error}}<strong>{{.Error}}</strong>{{end}}{{if .ExportError}}<p>{{.ExportError}}</p>{{end}}{{if or .Diagnostics (not .Section)}}<details><summary>Details</summary>{{range .Diagnostics}}<div>{{.}}</div>{{end}}{{if not .Section}}<form method="post" action="/action"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="document" value="{{.ID}}"><input type="hidden" name="collection" value="{{$.Collection}}"><input type="hidden" name="status" value="{{$.Status}}"><input type="hidden" name="page" value="{{$.Page.Current}}"><button name="action" value="stop-document">Stop syncing</button></form>{{end}}</details>{{else if not (or .Error .ExportError)}}—{{end}}</td>
+    </tr>{{else}}<tr><td colspan="6" class="empty">No documents match this view.</td></tr>{{end}}</tbody></table></div>
+  </div>
+</section>
+{{end}}
+
+{{define "activity"}}
+<section id="activity" aria-label="Synchronization history">
+  <div id="current-work" class="current-work" data-live><strong>Current work</strong> {{if .State.CurrentURL}}<span>{{.State.CurrentURL}}</span>{{else}}<span>No page is being fetched.</span>{{end}}</div>
+  {{if .RunRequested}}
+  <p><a href="{{.BackToRuns}}">← Back to runs</a></p>
+  {{else}}
+  <form class="filters" method="get" action="/"><input type="hidden" name="view" value="activity"><label>Collection <select name="collection"><option value="">All collections</option>{{range .HistoryCollections}}<option value="{{.ID}}" {{if eq $.Collection .ID}}selected{{end}}>{{.Name}}</option>{{end}}</select></label><button>Apply filter</button></form>
+  {{end}}
+  <div id="activity-results" class="data-panel" data-live>
+  {{if .RunRequested}}
+    {{with .Activity.Run}}
+    <div class="panel-heading"><h2>{{if index $.Collections .Collection}}{{index $.Collections .Collection}}{{else}}{{.Collection}}{{end}}</h2><span class="state state-{{.State}}">{{template "state-label" .State}}</span><p>{{.Completed}} of {{.Total}} jobs finished{{if .Failed}} · {{.Failed}} failed{{end}} · {{label .Trigger}} · {{.StartedAt}}</p></div>
+    {{template "pagination" $.Page}}<div class="scroll" tabindex="0" aria-label="Scrollable job outcomes"><table><thead><tr><th scope="col">Page / operation</th><th scope="col">Outcome</th><th scope="col">Attempts</th><th scope="col">Finished</th><th scope="col">Failure details</th></tr></thead><tbody>
+    {{range $.Activity.Jobs}}<tr><td>{{if .URL}}<a href="{{.URL}}" target="_blank" rel="noreferrer">{{.URL}}</a>{{else}}—{{end}}{{if eq .Kind "discover"}}<small>Section discovery</small>{{end}}</td><td><span class="state state-{{.State}}">{{if .Outcome}}{{label .Outcome}}{{else}}{{template "state-label" .State}}{{end}}</span></td><td>{{.Attempts}}</td><td class="timestamp">{{.FinishedAt}}</td><td>{{if .Error}}{{.Error}}{{else}}—{{end}}{{if .ErrorCode}}<small>{{.ErrorCode}}</small>{{end}}</td></tr>{{else}}<tr><td colspan="5" class="empty">No jobs in this run.</td></tr>{{end}}
+    </tbody></table></div>
+    {{else}}<p class="empty">This synchronization run could not be found.</p>{{end}}
+  {{else}}
+    {{template "pagination" .Page}}<div class="scroll" tabindex="0" aria-label="Scrollable synchronization runs"><table><thead><tr><th scope="col">Collection</th><th scope="col">Trigger</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col">Started</th><th scope="col">Finished</th></tr></thead><tbody>
+    {{range .Activity.Runs}}<tr><td><a href="/?view=activity&amp;run={{urlquery .ID}}&amp;from={{$.Page.Current}}{{if $.Collection}}&amp;collection={{urlquery $.Collection}}{{end}}">{{if index $.Collections .Collection}}{{index $.Collections .Collection}}{{else}}{{.Collection}}{{end}}</a></td><td>{{label .Trigger}}</td><td><span class="state state-{{.State}}">{{template "state-label" .State}}</span></td><td>{{.Completed}} / {{.Total}}{{if .Failed}}<small>{{.Failed}} failed</small>{{end}}</td><td class="timestamp">{{.StartedAt}}</td><td class="timestamp">{{.FinishedAt}}</td></tr>{{else}}<tr><td colspan="6" class="empty">No synchronization runs for this view.</td></tr>{{end}}
+    </tbody></table></div>
+  {{end}}
+  </div>
+</section>
+{{end}}
+
+{{define "controls"}}
+<section id="controls" aria-label="Control panel">
+<div class="control-grid">
+  <section class="control-panel" id="scheduler-controls" data-live>
+    <h2>Scheduler</h2><p><strong>{{if .State.Paused}}Paused{{else}}Running{{end}}</strong> · {{.State.Counts.Pending}} waiting · {{.State.Counts.Running}} running</p>
+    <form method="post" action="/action"><input type="hidden" name="csrf" value="{{.CSRF}}">{{if .State.Paused}}<button class="primary" name="action" value="resume">Resume scheduler</button>{{else}}<button name="action" value="pause">Pause scheduler</button>{{end}}<button name="action" value="cancel">Cancel work</button></form>
+  </section>
+  <section class="control-panel">
+    <h2>Manual sync</h2><p>Queue a sync for one collection or all collections.</p>
+    <form method="post" action="/action"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="sync"><select name="collection" aria-label="Collection to synchronize">{{template "collection-options" .}}</select><button class="primary">Synchronize</button></form>
+  </section>
+</div>
+<section class="data-panel schedule-panel" id="schedule-table" data-live>
+  <div class="panel-heading"><h2>Collection schedules</h2></div>
+  <div class="scroll" tabindex="0" aria-label="Scrollable collection schedules"><table><thead><tr><th scope="col">Collection</th><th scope="col">Documents</th><th scope="col">Interval</th><th scope="col">Last run</th><th scope="col">Next due</th></tr></thead><tbody>
+  {{range .State.Collections}}<tr><td>{{.Name}}</td><td>{{.Documents}}</td><td>{{.Interval}}</td><td class="timestamp">{{.LastRun}}</td><td class="timestamp">{{.NextRun}}</td></tr>{{else}}<tr><td colspan="5" class="empty">No collection schedules.</td></tr>{{end}}
+  </tbody></table></div>
+</section>
+<section class="control-panel files-panel"><h2>Local storage</h2>
+  <dl><div><dt>Markdown folder</dt><dd><code>{{.State.LibraryPath}}</code></dd></div><div><dt>Database</dt><dd><code>{{.State.DatabasePath}}</code></dd></div></dl>
+  <form method="post" action="/action"><input type="hidden" name="csrf" value="{{.CSRF}}"><button name="action" value="reconcile">Regenerate Markdown</button></form>
+</section>
+</section>
+{{end}}

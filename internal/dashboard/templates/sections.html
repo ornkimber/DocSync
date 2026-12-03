@@ -1,0 +1,43 @@
+{{define "section-status"}}
+{{if .ActiveSections}}<ul class="section-list" aria-label="Configured sections">
+{{range .ActiveSections}}<li class="section-item" id="{{.ID}}">
+  <div class="section-summary">
+    <div><h3>{{.Label}}</h3><p class="section-url">{{.Root}}</p></div>
+    <span class="state state-{{.State}}">{{if eq .State "ready"}}Ready to review{{else if eq .State "previewing"}}Preview queued{{else if eq .State "active"}}Sync enabled{{else if eq .State "failed"}}Preview needs attention{{else}}Stopped{{end}}</span>
+  </div>
+  {{if .Error}}<p class="warning">{{if eq .State "active"}}Navigation refresh failed. {{end}}{{.Error}}</p>{{end}}
+  {{if eq .State "previewing"}}<p>Waiting for the selected Chrome profile to open this page.</p>{{end}}
+  {{if eq .State "ready"}}<p><strong>{{.Discovered}} pages found</strong> under {{.ScopeURL}}. Review the list before approving. Future pages in this navigation will sync automatically.</p>{{end}}
+  {{if eq .State "active"}}<p><strong>{{.Saved}} saved</strong> of {{.Discovered}} discovered · {{.Unchanged}} unchanged · {{.Pending}} waiting · {{.Running}} in progress · {{.Failed}} failed</p>
+  <p><a href="/?view=library&amp;collection={{urlquery .ID}}">View in Library</a> · <a href="/?view=activity&amp;collection={{urlquery .ID}}">View run history</a></p>{{end}}
+  {{if .CandidateURLs}}<details><summary>View {{.Discovered}} discovered pages</summary><ul class="candidate-list">{{range .CandidateURLs}}<li>{{.}}</li>{{end}}</ul></details>{{end}}
+  {{if .Failures}}<details><summary>View {{.Failed}} failed pages</summary><ul class="candidate-list">{{range .Failures}}<li><a href="{{.URL}}" target="_blank" rel="noreferrer">{{.URL}}</a><br>{{.Error}}</li>{{end}}</ul></details>{{end}}
+  {{if ne .State "stopped"}}
+    <form class="section-actions" method="post" action="/action"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="section" value="{{.ID}}">
+    {{if eq .State "ready"}}<button class="primary" name="action" value="approve-section">Sync this section</button>{{end}}
+    {{if .Failed}}{{if eq .State "active"}}<button class="primary" name="action" value="retry-section-pages">Retry failed pages</button>{{end}}{{end}}
+    {{if ne .State "previewing"}}<button name="action" value="refresh-section">{{if eq .State "active"}}Refresh section{{else}}Retry preview{{end}}</button>{{end}}
+    <button name="action" value="stop-section">{{if eq .State "active"}}Stop syncing section{{else}}Cancel preview{{end}}</button></form>
+  {{end}}
+</li>{{end}}</ul>{{else}}<p class="empty">No active sections.</p>{{end}}
+{{end}}
+
+{{define "stopped-sections"}}
+{{if eq .SectionFilter "stopped"}}
+  <h2>Stopped sections</h2>
+{{else if .StoppedSections}}
+  <details class="inspection"><summary>Stopped sections</summary>
+  <p><a href="/?view=sources&amp;sections=stopped">Browse all stopped sections</a></p>
+{{end}}
+{{if .StoppedSections}}
+  <ul class="section-list" aria-label="Stopped sections">
+  {{range .StoppedSections}}
+  <li class="section-item">
+    <h3>{{.Label}}</h3><p class="section-url">{{.Root}}</p>
+    <small>Added {{.CreatedAt}} · {{.Saved}} saved</small>
+    <form class="section-actions" method="post" action="/action"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="section" value="{{.ID}}"><button name="action" value="restart-section">Restart section</button></form>
+  </li>{{end}}
+  </ul>
+{{else if eq .SectionFilter "stopped"}}<p class="empty">No stopped sections.</p>{{end}}
+{{if eq .SectionFilter "stopped"}}{{template "pagination" .Page}}{{else if .StoppedSections}}</details>{{end}}
+{{end}}

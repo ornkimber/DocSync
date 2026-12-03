@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DocSync</title><link rel="stylesheet" href="/static/style.css"><script src="/static/app.js" defer></script></head>
+<body data-dashboard="true">
+<a class="skip" href="#workspace">Skip to content</a>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="wordmark" href="/" aria-label="DocSync home"><span class="brand-mark" aria-hidden="true">D</span>DocSync</a>
+    <nav class="side-nav" aria-label="Dashboard">
+      <a href="/?view=sources" {{if eq .View "sources"}}aria-current="page"{{end}}>Sources</a>
+      <a href="/?view=collections" {{if eq .View "collections"}}aria-current="page"{{end}}>Collections</a>
+      <a href="/?view=library" {{if eq .View "library"}}aria-current="page"{{end}}>Library</a>
+      <a href="/?view=activity" {{if eq .View "activity"}}aria-current="page"{{end}}>Activity</a>
+      <a href="/?view=controls" {{if eq .View "controls"}}aria-current="page"{{end}}>Control panel</a>
+    </nav>
+    {{if .CanSetUpChrome}}<a class="setup-link" href="/setup">Set up Chrome</a>{{end}}
+    <div id="sidebar-health" class="sidebar-health" data-live>
+      <div><span class="dot {{if .State.BrowserConnected}}dot-on{{end}}"></span>Chrome {{if .State.BrowserConnected}}connected{{else}}disconnected{{end}}</div>
+      <div><span class="dot {{if .State.Paused}}dot-wait{{else}}dot-on{{end}}"></span>Scheduler · {{if .State.Paused}}Paused{{else}}Running{{end}}</div>
+    </div>
+  </aside>
+  <main id="workspace" class="dashboard" tabindex="-1">
+    <header class="workspace-header">
+      <div>
+        {{if eq .View "collections"}}<h1>Collections</h1>
+        {{else if eq .View "library"}}<h1>Library</h1><p>Document results and saved revisions</p>
+        {{else if eq .View "activity"}}<h1>Activity</h1><p>Synchronization runs and their page outcomes</p>
+        {{else if eq .View "controls"}}<h1>Control panel</h1><p>Scheduler, collections, and local files</p>
+        {{else}}<h1>Sources</h1><p>Documentation sections and public pages</p>{{end}}
+      </div>
+      <div id="work-summary" class="work-summary" data-live><strong>{{.State.Counts.Running}}</strong> running <span>·</span> <strong>{{.State.Counts.Pending}}</strong> queued</div>
+    </header>
+    {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+    <div id="connection" data-live>
+      {{if .State.LegacyBrowser}}<p class="warning"><strong>An older DocSync extension is connected.</strong> Reload DocSync in Chrome’s Manage extensions page.</p>
+      {{else if not .State.BrowserConnected}}<p class="notice">Chrome is disconnected. Queued work starts when the extension connects.</p>{{end}}
+      {{if and .State.Paused (ne .View "controls")}}<p class="warning">The scheduler is paused. <a href="/?view=controls">Resume in Control panel</a></p>{{end}}
+      {{if .State.ExportError}}<p class="warning"><strong>Export needs attention.</strong> {{.State.ExportError}}</p>{{end}}
+    </div>
+    {{if eq .View "collections"}}{{template "collections" .}}
+    {{else if eq .View "library"}}{{template "library" .}}
+    {{else if eq .View "activity"}}{{template "activity" .}}
+    {{else if eq .View "controls"}}{{template "controls" .}}
+    {{else}}{{template "sources" .}}{{end}}
+  </main>
+</div>
+</body></html>
+{{define "pagination"}}
+<nav class="pagination" aria-label="Pagination">
+  <span>{{if .Total}}{{.First}}–{{.Last}} of {{.Total}}{{else}}0 results{{end}}</span>
+  {{if gt .Pages 1}}<div>
+    {{if .Previous}}<a class="button-link" href="{{.Previous}}" rel="prev">Previous</a>{{else}}<span class="button-link is-disabled" aria-disabled="true">Previous</span>{{end}}
+    <span>Page {{.Current}} of {{.Pages}}</span>
+    {{if .Next}}<a class="button-link" href="{{.Next}}" rel="next">Next</a>{{else}}<span class="button-link is-disabled" aria-disabled="true">Next</span>{{end}}
+  </div>{{end}}
+</nav>
+{{end}}
+{{define "collection-options"}}
+<option value="">All collections</option>{{range .State.Collections}}<option value="{{.ID}}" {{if eq $.Collection .ID}}selected{{end}}>{{.Name}}</option>{{end}}
+{{end}}
+
+{{define "state-label"}}{{if eq . "pending"}}Waiting{{else if eq . "running"}}Running{{else if eq . "failed"}}Failed{{else if eq . "current"}}Current{{else if eq . "succeeded"}}Succeeded{{else if eq . "cancelled"}}Cancelled{{else if eq . "partial"}}Partially complete{{else}}{{.}}{{end}}{{end}}

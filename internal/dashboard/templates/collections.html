@@ -1,0 +1,57 @@
+{{define "collections"}}
+<section id="collections" aria-label="Collections">
+{{if .Collection}}
+  <p><a href="/?view=collections">← Back to collections</a></p>
+  {{if .CollectionName}}
+  {{if .DeleteCollection}}
+  <section class="control-panel" aria-labelledby="delete-collection-title">
+    <h2 id="delete-collection-title">Delete collection {{.CollectionName}}?</h2>
+    <p>This permanently removes the collection, its saved Markdown exports and document revisions, sync history, schedule, and queued or running work. Other collections and files outside the managed exports are kept.</p>
+    <form method="post" action="/action" class="confirm-history">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="hidden" name="collection" value="{{.Collection}}">
+      <label for="confirm-collection-name">Type <strong>{{.CollectionName}}</strong> to confirm.</label>
+      <input id="confirm-collection-name" name="confirm_name" required maxlength="200" autocomplete="off" spellcheck="false">
+      <button class="danger" name="action" value="delete-collection">Permanently delete collection</button>
+      <a href="/?view=collections">Cancel</a>
+    </form>
+  </section>
+  {{else}}
+  <section class="control-panel" aria-labelledby="delete-history-title">
+    <h2 id="delete-history-title">Delete sync history for {{.CollectionName}}</h2>
+    <p>This permanently deletes completed sync runs and their page-by-page job logs for this collection. The collection, saved Markdown, document revisions, schedules, and queued or running work are kept.</p>
+    <form method="post" action="/action" class="confirm-history">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="hidden" name="collection" value="{{.Collection}}">
+      <label><input type="checkbox" name="confirm" value="yes" required> I want to delete completed sync history for this collection.</label>
+      <button class="danger" name="action" value="clear-collection-activity">Delete completed sync history</button>
+      <a href="/?view=collections">Cancel</a>
+    </form>
+  </section>
+  {{end}}
+  {{else}}<p class="empty">This collection could not be found.</p>{{end}}
+{{else}}
+  <div id="collection-list" class="data-panel" data-live>
+    {{if gt .Page.Pages 1}}{{template "pagination" .Page}}{{end}}
+    <div class="scroll" tabindex="0" aria-label="Scrollable collections">
+      <table><thead><tr><th scope="col">Collection</th><th scope="col">Status</th><th scope="col">Pages</th><th scope="col">Last run</th><th scope="col">Actions</th></tr></thead><tbody>
+      {{range .CollectionRows}}
+        <tr>
+          <td><strong>{{.Name}}</strong>{{if .Root}}<small>{{.Root}}</small>{{end}}</td>
+          <td>{{if or (eq .State "current") (eq .State "active")}}<span class="state state-active">Active</span>{{else}}<span class="state state-{{.State}}">{{label .State}}</span>{{end}}</td>
+          <td>{{.Documents}}{{if eq .State "stopped"}} saved{{end}}</td>
+          <td class="timestamp">{{if .LastRun}}{{.LastRun}}{{else}}—{{end}}</td>
+          <td><div class="row-actions">
+            {{if ne .State "stopped"}}<a href="/?view=library&amp;collection={{urlquery .ID}}">Library</a>{{end}}
+            <a href="/?view=activity&amp;collection={{urlquery .ID}}">Sync history</a>
+            <a href="/?view=collections&amp;collection={{urlquery .ID}}">Delete history…</a>
+            <a href="/?view=collections&amp;collection={{urlquery .ID}}&amp;operation=delete">Delete collection…</a>
+          </div></td>
+        </tr>
+      {{else}}<tr><td colspan="5" class="empty">No collections yet. <a href="/?view=sources">Add a source</a></td></tr>{{end}}
+      </tbody></table>
+    </div>
+  </div>
+{{end}}
+</section>
+{{end}}

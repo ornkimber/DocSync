@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Set up Chrome · DocSync</title><link rel="stylesheet" href="/static/style.css"><script src="/static/setup.js" defer></script></head>
+<body><main class="browser-setup"><header><h1>Set up Chrome</h1><a href="/">Return to the dashboard</a></header>
+{{if .Error}}<p role="alert" class="warning">{{.Error}}</p>{{end}}
+<ol>
+  <li><h2>Copy the extension folder</h2>
+    <label for="folder">Folder to select in Chrome</label>
+    <p><input id="folder" value="{{.Folder}}" readonly><button id="copy" type="button">Copy folder</button></p>
+    <span id="copy-status" role="status"></span>
+  </li>
+  <li><h2>Load DocSync in your Chrome</h2>
+    <p>In the Chrome window you already use, open <strong>Extensions → Manage extensions</strong>. Turn on <strong>Developer mode</strong>, click <strong>Load unpacked</strong> and select the copied folder. If DocSync is already loaded from this folder, click its <strong>Reload</strong> icon.</p>
+  </li>
+  <li><h2>Connect the extension to this desktop app</h2>
+    <p>After loading DocSync in Chrome, click <strong>Connect extension</strong> here.</p>
+    <form class="pair-extension" method="post" action="/setup">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <details><summary>Already loaded DocSync from another folder?</summary>
+        <label for="extension-id">DocSync extension ID from Chrome’s Manage extensions page</label>
+        <input id="extension-id" name="extension_id" pattern="[a-p]{32}" maxlength="32" autocomplete="off" spellcheck="false">
+      </details>
+      <button>Connect extension</button>
+    </form>
+    {{if .Paired}}<p role="status" class="notice">Connection configured. Open DocSync in Chrome and choose <strong>Reconnect</strong> if needed.</p>{{end}}
+  </li>
+  <li><h2>Choose your documentation</h2>
+    <p>To sync a section, open DocSync in the Chrome profile where you read the site and choose <strong>Enable rendered section capture</strong>. Return to <a href="/#sources">Sources</a>, enter the documentation home URL, and click <strong>Preview section</strong>.</p>
+  </li>
+</ol></main></body></html>
