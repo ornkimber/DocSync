@@ -39,6 +39,8 @@ Chrome Native Messaging carries length-prefixed JSON between the extension and `
 
 ## Requirements and build
 
+GitHub Actions runs the Windows checks on pushes to `main` and pull requests targeting it. Pushing a version tag such as `v0.3.8` publishes a Windows x64 ZIP under [GitHub Releases](https://github.com/ornkimber/DocSync/releases). Browser and native integration tests are run locally as described in [TESTING.md](TESTING.md).
+
 - Windows amd64, Go **1.26+**, Node.js **22.12+ on the 22 LTS line, or 24+**, npm. Node 23 is outside Vitest's supported engine range.
 - Chrome/Chromium with Manifest V3, offscreen documents, and support for the Fetch `targetAddressSpace: "public"` option. The manifest minimum is 120. The extension checks the network capability before requesting a document. Automated tests use isolated profiles.
 - A local, per-user runtime directory; do not use a network share or synchronize a running SQLite database with a cloud drive.
