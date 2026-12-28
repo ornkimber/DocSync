@@ -1,0 +1,88 @@
+name: Publish DocSync 0.3.8 RC1
+
+on:
+  push:
+    branches: ['release/0.3.8-rc.1']
+    paths: ['.github/workflows/publish-rc.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-docsync-0.3.8-rc.1
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 07445b5a71df83ef3662699586fa020d6f6d0b49
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - name: Install extension dependencies
+        working-directory: extension
+        run: npm ci
+      - name: Check source and build extension
+        run: ./scripts/check.ps1
+      - name: Package clean Windows binaries
+        shell: pwsh
+        run: |
+          ./scripts/build.ps1 -UseBuiltExtension
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+          Copy-Item README.md, KNOWN_ISSUES.md, QA_REPORT.md, TESTING.md, ARCHITECTURE.md, PROTOCOL.md, DESIGN_REVIEW.md, config.example.yaml -Destination bin
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -LiteralPath (Get-ChildItem bin).FullName -DestinationPath dist/DocSync-windows-x64.zip
+          $hash = (Get-FileHash dist/DocSync-windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content dist/SHA256SUMS.txt "$hash  DocSync-windows-x64.zip" -Encoding ascii
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docsync-0.3.8-rc.1
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: docsync-0.3.8-rc.1
+      - name: Publish verified prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS.txt
+          cat > release-notes.md <<'NOTES'
+          Windows x64 release candidate with DocSync extension 0.3.8.
+
+          Download **DocSync-windows-x64.zip**, extract the entire archive to a writable local folder, and open **DocSync Desktop.exe**. Follow **Set up Chrome** in the dashboard to load the included unpacked extension and connect its native bridge. Keep the executables and **DocSync Extension** folder together. When upgrading, quit the running tray app first and preserve its runtime folder.
+
+          Includes the desktop app, command-line daemon, native messaging host, extension, and setup/verification documentation. Runtime databases, credentials, downloaded documents, and browser profiles are excluded.
+
+          Built from commit 07445b5a71df83ef3662699586fa020d6f6d0b49. Windows CI runs Go tests, Go vet, extension type checking, unit tests, and the production build. All seven isolated Chromium extension fixtures passed locally before publication. SHA256SUMS.txt contains the download checksum.
+
+          This is an unsigned prerelease. Images and attachments remain remote references. Automatic updates, scheduled backups, and some manual tray verification remain deferred. See KNOWN_ISSUES.md and QA_REPORT.md in the archive.
+          NOTES
+          gh release create 0.3.8-rc.1 DocSync-windows-x64.zip SHA256SUMS.txt --target 07445b5a71df83ef3662699586fa020d6f6d0b49 --title "DocSync 0.3.8 RC1 - Windows x64" --notes-file release-notes.md --prerelease --draft
+          gh release download 0.3.8-rc.1 --pattern DocSync-windows-x64.zip --dir downloaded
+          (cd downloaded && sha256sum --check ../SHA256SUMS.txt)
+          gh release edit 0.3.8-rc.1 --draft=false --prerelease --latest=false
